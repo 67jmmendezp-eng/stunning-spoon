@@ -1,0 +1,36 @@
+nombre : Build APK
+en :
+  push :
+  workflow_dispatch :
+empleos :
+  construir :
+    se ejecuta en : ubuntu-latest
+    pasos :
+      - usos : actions/checkout@v4
+      - nombre : Localizar el proyecto
+        id : encontrar
+        correr : |
+          f=$(find . -name settings.gradle.kts -not -path '*/node_modules/*' | head -1)
+          si [ -z "$f" ]; entonces
+            echo "No se encontró settings.gradle.kts. Archivos del repositorio:"
+            ls -R | cabeza -50
+            Salida 1
+          fi
+          echo "Proyecto encontrado en: $f"
+          echo "dir=$(dirname "$f")" >> "$GITHUB_OUTPUT"
+      - usos : actions/setup-java@v4
+        con :
+          distribución : temurin
+          versión de java : 17
+      - nombre : Aceptar licencias del SDK de Android
+        ejecutar : sí | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || verdadero
+      - utiliza : gradle/actions/setup-gradle@v4
+        con :
+          versión de Gradle : 8.9
+      - nombre : Compilador APK (depuración)
+        directorio de trabajo : ${{ steps.find.outputs.dir }}
+        ejecutar : gradle:app:assembleDebug --no-daemon
+      - usos : actions/upload-artifact@v4
+        con :
+          nombre : VidaContigo-APK
+          ruta : ${{ steps.find.outputs.dir }}/app/build/outputs/apk/debug/app-debug.apk
